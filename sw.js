@@ -1,5 +1,5 @@
 // tự sinh bởi tools/build_app.mjs
-const V = "topik-202612230421";
+const V = "topik-202612230428";
 const ASSETS = ["./", "index.html", "data/app-data.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(V).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
