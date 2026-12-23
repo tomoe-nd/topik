@@ -108,12 +108,13 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
   <a href="#/" id="nHome"><b>🏠</b>Hôm nay</a>
   <a href="#/srs" id="nSrs"><b>🃏</b>Ôn thẻ</a>
   <a href="#/road" id="nRoad"><b>🗺</b>Lộ trình</a>
+  <a href="#/book" id="nBook"><b>📖</b>Sách</a>
   <a href="#/lib" id="nLib"><b>📚</b>Bài học</a>
-  <a href="#/hand" id="nHand"><b>✍️</b>Viết tay</a>
 </div></nav>
 
 <div class="toast" id="toast"></div>
 <script src="data/app-data.js"></script>
+<script src="data/book-text.js"></script>
 <script>
 /* ==================== DỮ LIỆU & LƯU TRỮ ==================== */
 const D = window.APP_DATA;
@@ -479,13 +480,15 @@ function go(h){ location.hash = h; }
 
 function render(){
   const h = location.hash.replace(/^#\/?/, "");
-  const [p, arg] = h.split("/");
+  const seg = h.split("/");
+  const p = seg[0], arg = seg.slice(1).join("/");
   document.getElementById("hSub").textContent = `0 gốc → TOPIK 3급 11/04/2027 · ${D.plan.filter(rowDone).length}/${D.plan.length} buổi`;
   window.scrollTo(0, 0);
   if (!p) { setNav("nHome"); return viewHome(); }
   if (p === "srs") { setNav("nSrs"); return viewSrs(); }
   if (p === "road") { setNav("nRoad"); return viewRoad(); }
   if (p === "lib") { setNav("nLib"); return viewLib(); }
+  if (p === "book") { setNav("nBook"); return viewBook(arg); }
   if (p === "tinh") { setNav(""); return viewTinh(arg); }
   if (p === "hand") { setNav("nHand"); return viewHand(arg || ""); }
   if (p === "study") { setNav(""); return viewStudy(+arg); }
@@ -521,6 +524,7 @@ function viewHome(){
       <button class="pri" onclick="go('#/srs')">🃏 Ôn thẻ (${dueCount() + newLeft} thẻ)</button>
       <button onclick="go('#/study/${(today[0]||next[0]||{i:1}).i}')">▶ Vào buổi học</button>
       <button onclick="go('#/tinh')">🗣 Tình huống (${(D.situations||[]).length})</button>
+      <button onclick="go('#/book')">📖 Sách gốc</button>
       <button onclick="go('#/road')">🗺 Lộ trình</button>
     </div>
     <h2>Kho từ vựng</h2>
@@ -969,6 +973,46 @@ function viewTinh(arg){
       <button onclick="go('#/tinh/${s.id + 1 <= SIT.length ? s.id + 1 : ''}')">Tình huống sau →</button></div>`;
   const b = app.querySelector("[data-rec]"); const aud = app.querySelector("#sAud");
   b.onclick = () => toggleRec(b, (url) => { aud.src = url; aud.style.display = "block"; aud.play(); });
+}
+
+/* ---------- SÁCH GỐC (text OCR) ---------- */
+function viewBook(arg){
+  const BT = window.BOOK_TEXT || { books: [] };
+  if (!BT.books.length) return app.innerHTML = `<div class="card">Chưa có dữ liệu sách.</div>`;
+  const parts = (arg || "").split("/");
+  const bk = BT.books.find(b => b.key === parts[0]);
+  if (!bk) {
+    app.innerHTML = `<h2>Sách gốc — Yonsei Korean 1–4</h2>
+      <div class="muted" style="margin-bottom:10px">Toàn bộ nội dung sách đã quét (OCR) — đọc trực tiếp trong app, chạm 🔊 để nghe từng dòng tiếng Hàn.</div>
+      <div class="cards">${BT.books.map(b => `<div class="card"><div class="row" style="justify-content:space-between">
+        <div><b>${esc(b.title)}</b><div class="muted">${b.lessons.length} bài · ${b.lessons.reduce((a,l)=>a+l.pages.length,0)} trang</div></div>
+        <button class="sm pri" onclick="go('#/book/${b.key}')">Mở</button></div></div>`).join("")}</div>`;
+    return;
+  }
+  if (!parts[1]) {
+    app.innerHTML = `<div class="row" style="margin-bottom:10px"><button class="sm gh" onclick="go('#/book')">←</button>
+        <b>${esc(bk.title)}</b></div>
+      <div class="cards">${bk.lessons.map(l => `<div class="card"><div class="row" style="justify-content:space-between">
+        <div><b>${l.n ? "제" + l.n + "과 " : ""}${esc(l.title || "")}</b><div class="muted">${l.pages.length} trang sách</div></div>
+        <button class="sm pri" onclick="go('#/book/${bk.key}/${l.n}')">Đọc</button></div></div>`).join("")}</div>`;
+    return;
+  }
+  const L = bk.lessons.find(l => l.n === +parts[1]);
+  if (!L) return app.innerHTML = `<div class="card">Không có bài này</div>`;
+  const studyRow = bk.lessons.length && L.n ? D.plan.find(r => r.lesson === bk.level * 100 + L.n && r.partIdx === 0) : null;
+  app.innerHTML = `<div class="row" style="margin-bottom:10px">
+      <button class="sm gh" onclick="go('#/book/${bk.key}')">←</button>
+      <b>${esc(bk.title)} · ${L.n ? "제" + L.n + "과 " : ""}${esc(L.title || "")}</b>
+      <div class="sp"></div>
+      ${studyRow ? `<button class="sm" onclick="go('#/study/${studyRow.i}')">▶ Bài tập</button>` : ""}</div>
+    <div class="muted" style="margin-bottom:8px">Nội dung OCR từ sách — chạm 🔊 để nghe từng dòng tiếng Hàn.</div>
+    ${L.pages.map(pg => `<div class="card" style="margin-bottom:10px">
+        <div class="row" style="justify-content:space-between"><span class="tag">trang ${esc(pg.p)}</span></div>
+        ${pg.lines.map(ln => /[가-힣]/.test(ln)
+          ? `<div class="rowline"><span style="flex:1;font-size:16.5px" class="ko">${esc(ln)}</span>
+              <button class="spk" onclick="speak('${esc(ln).replace(/'/g,"\\'")}')">🔊</button></div>`
+          : `<div class="muted" style="padding:5px 0">${esc(ln)}</div>`).join("")}
+      </div>`).join("")}`;
 }
 
 /* ---------- VIẾT TAY ---------- */
