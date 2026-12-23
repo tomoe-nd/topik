@@ -46,6 +46,7 @@ h3{margin:0 0 6px;font-size:18px}
 .spk{background:transparent;border:1px solid var(--line);border-radius:99px;padding:5px 11px;min-height:36px;font-size:14px}
 .vocab{text-align:center;padding:26px 16px}
 .vocab .kr{font-size:40px;font-weight:700;letter-spacing:1px;margin:6px 0 4px}
+.vocab .ro{color:#7fd1e8;font-size:16px;letter-spacing:.3px;margin-top:2px}
 .vocab .hv{color:var(--kr);font-size:17px}
 .vocab .vi{font-size:20px;margin-top:8px}
 .vocab .ex{color:var(--mut);font-size:15px;margin-top:12px;line-height:1.7}
@@ -440,6 +441,7 @@ function mountVocab(host, ids, onFinish){
       <div class="row" style="justify-content:center"><span class="tag">${k+1}/${ids.length}</span>
         <span class="tag">${esc(v.src || "")}</span></div>
       <div class="kr">${esc(v.kr)} <button class="spk" data-say="1">🔊</button></div>
+      <div class="ro">${esc(v.ro || "")}</div>
       <div class="muted" data-back style="visibility:hidden">
         <div class="hv">${esc(v.hv || "")}</div>
         <div class="vi">${esc(v.vi)}</div>
@@ -647,7 +649,8 @@ function vocabTable(L){
   const d = document.createElement("div"); d.className = "card"; d.style.marginTop = "14px";
   d.innerHTML = `<h3>Bảng từ vựng bài này (${L.vocab.length})</h3>
     <table class="v">${L.vocab.map(v => `<tr>
-      <td><button class="chip sm" onclick="speak('${esc(v.kr).replace(/'/g,"\\'")}')">${esc(v.kr)}</button></td>
+      <td><button class="chip sm" onclick="speak('${esc(v.kr).replace(/'/g,"\\'")}')">${esc(v.kr)}</button>
+          <div class="ro" style="color:#7fd1e8;font-size:12.5px">${esc(v.ro || "")}</div></td>
       <td style="color:var(--kr)">${esc(v.hv)}</td><td>${esc(v.vi)}<div class="muted">${esc(v.ex)}</div></td></tr>`).join("")}</table>`;
   return d;
 }
@@ -658,7 +661,8 @@ function dialogueBlock(L, i, from, to){
     <div class="muted">${esc(L.dialogue.note || "")}</div>
     <div style="margin-top:10px">${lines.map((l, k) => `
       <div class="rowline"><div style="flex:1">
-        <span class="tag">${esc(l.who)}</span> <span class="ko" style="font-size:17px">${esc(l.text)}</span></div>
+        <span class="tag">${esc(l.who)}</span> <span class="ko" style="font-size:17px">${esc(l.text)}</span>
+        ${l.ro ? `<div class="muted" style="font-size:13px;color:#7fd1e8">${esc(l.ro)}</div>` : ""}</div>
         <button class="spk" onclick="speak('${esc(l.text).replace(/'/g,"\\'")}')">🔊</button>
         <button class="spk" onclick="speak('${esc(l.text).replace(/'/g,"\\'")}', Number(S.settings.rate)*0.75)">🐢</button>
       </div>`).join("")}</div>
@@ -842,6 +846,7 @@ function viewSrs(){
         ${isNew ? `<span class="tag w">MỚI</span>` : `<span class="tag">ôn lại</span>`}
         <span class="tag">${esc(v.src || "")}</span></div>
       <div class="kr">${esc(v.kr)} <button class="spk" data-say="1">🔊</button></div>
+      <div class="ro">${esc(v.ro || "")}</div>
       <div data-back style="visibility:hidden">
         <div class="hv">${esc(v.hv || "")}</div>
         <div class="vi">${esc(v.vi)}</div>
